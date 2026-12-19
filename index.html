@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<title>Image DPI &amp; Resolution Change</title>
+<style>
+:root{
+  --red:#ff1f2d;
+  --text:#fff;
+  --muted:rgba(255,255,255,.62);
+  --ok:#7dffb4;
+  --err:#ff8f8f;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:#000}
+body{
+  margin:0;min-height:100vh;min-height:100dvh;background:#000;color:var(--text);
+  font-family:var(--font);overflow-x:hidden;-webkit-font-smoothing:antialiased;
+}
+
+/* ---------- Background ---------- */
+.bg{position:fixed;inset:0;overflow:hidden;z-index:0;background:#000;pointer-events:none}
+.blob{position:absolute;border-radius:50%;will-change:transform}
+.b1{
+  width:90vmax;height:90vmax;left:-50vmax;top:-38vmax;
+  background:radial-gradient(circle at 45% 45%,rgba(255,26,43,.95) 0%,rgba(170,0,16,.55) 38%,rgba(0,0,0,0) 68%);
+  animation:float1 16s ease-in-out infinite alternate;
+}
+.b2{
+  width:95vmax;height:95vmax;right:-62vmax;bottom:-48vmax;
+  background:radial-gradient(circle at 50% 50%,rgba(255,20,36,.9) 0%,rgba(150,0,14,.5) 38%,rgba(0,0,0,0) 68%);
+  animation:float2 20s ease-in-out infinite alternate;
+}
+.b3{
+  width:60vmax;height:60vmax;left:-38vmax;top:42vh;
+  background:radial-gradient(circle at 50% 50%,rgba(255,30,40,.55) 0%,rgba(120,0,12,.3) 40%,rgba(0,0,0,0) 68%);
+  animation:float3 24s ease-in-out infinite alternate;
+}
+.b4{
+  width:55vmax;height:55vmax;right:-34vmax;top:-10vh;
+  background:radial-gradient(circle at 50% 50%,rgba(255,40,50,.35) 0%,rgba(110,0,10,.22) 42%,rgba(0,0,0,0) 68%);
+  animation:float2 28s ease-in-out infinite alternate-reverse;
+}
+.orb{
+  position:absolute;border-radius:50%;will-change:transform;
+  background:
+    radial-gradient(circle at 30% 24%,rgba(255,255,255,.22),rgba(255,255,255,.05) 32%,rgba(0,0,0,.35) 64%),
+    radial-gradient(circle at 70% 80%,rgba(255,20,40,.38),transparent 60%);
+  border:1px solid rgba(255,110,110,.22);
+  box-shadow:inset -14px -18px 46px rgba(255,10,30,.32),inset 10px 10px 30px rgba(255,255,255,.05),0 0 60px rgba(255,10,30,.18);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+}
+.o1{width:min(52vw,260px);height:min(52vw,260px);right:-16vw;top:7vh;animation:bob 13s ease-in-out infinite alternate}
+.o2{width:min(34vw,170px);height:min(34vw,170px);left:-9vw;top:33vh;animation:bob 17s ease-in-out infinite alternate-reverse}
+.vignette{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 45%,transparent 45%,rgba(0,0,0,.55) 100%)}
+#fx{position:absolute;inset:0;width:100%;height:100%}
+
+@keyframes float1{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(10vw,8vh,0) scale(1.12)}}
+@keyframes float2{from{transform:translate3d(0,0,0) scale(1.05)}to{transform:translate3d(-12vw,-9vh,0) scale(.92)}}
+@keyframes float3{from{transform:translate3d(0,0,0) scale(.95)}to{transform:translate3d(14vw,-7vh,0) scale(1.15)}}
+@keyframes bob{from{transform:translate3d(0,-14px,0)}to{transform:translate3d(-10px,22px,0)}}
+
+/* ---------- Layout ---------- */
+.app{
+  position:relative;z-index:1;width:min(100%,460px);margin:0 auto;
+  padding:max(30px,env(safe-area-inset-top)) 18px max(34px,env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;align-items:center;
+}
+
+/* ---------- Glass ---------- */
+.glass{
+  position:relative;
+  background:linear-gradient(145deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.04) 38%,rgba(255,30,45,.10) 100%);
+  -webkit-backdrop-filter:blur(26px) saturate(180%);
+  backdrop-filter:blur(26px) saturate(180%);
+  border:1px solid rgba(255,255,255,.16);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,.38),
+    inset 0 -1px 0 rgba(255,70,80,.28),
+    inset 1px 0 0 rgba(255,255,255,.08),
+    inset 0 0 40px rgba(255,255,255,.035),
+    0 24px 60px -12px rgba(0,0,0,.7),
+    0 0 50px -10px rgba(255,20,40,.28);
+}
+.glass::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(120% 60% at 12% 0%,rgba(255,255,255,.22),transparent 55%);
+  mix-blend-mode:screen;opacity:.55;
+}
+.glass>*{position:relative;z-index:1}
+
+/* ---------- Hero ---------- */
+.hero-icon{
+  width:118px;height:118px;border-radius:34px;display:grid;place-items:center;
+  background:linear-gradient(145deg,rgba(255,70,80,.62),rgba(130,0,12,.6) 70%);
+  border-color:rgba(255,130,130,.5);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,.5),
+    inset 0 -14px 30px rgba(60,0,6,.55),
+    0 20px 50px -8px rgba(255,20,40,.55),
+    0 0 70px rgba(255,20,40,.3);
+  animation:bob 7s ease-in-out infinite alternate;
+}
+.hero-icon svg{width:78px;height:78px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
+.title{
+  margin:26px 0 0;text-align:center;font-weight:700;letter-spacing:-.025em;line-height:1.1;
+  font-size:clamp(31px,9.4vw,42px);
+}
+.title span{display:block}
+.red{color:var(--red);text-shadow:0 0 28px rgba(255,31,45,.55)}
+.subtitle{margin:14px 0 0;text-align:center;font-size:clamp(16px,4.6vw,19px);color:var(--muted);letter-spacing:-.005em}
+
+/* ---------- Upload card ---------- */
+.drop{
+  width:100%;margin-top:30px;border-radius:46px;padding:30px 20px 26px;text-align:center;cursor:pointer;
+  transition:transform .25s,box-shadow .25s,border-color .25s;
+}
+.drop.drag{
+  border-color:rgba(255,90,100,.9);transform:scale(1.015);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.4),0 0 0 3px rgba(255,31,45,.25),0 0 70px rgba(255,20,40,.5);
+}
+.cloud{width:88px;height:88px;display:block;margin:0 auto;filter:drop-shadow(0 4px 14px rgba(255,255,255,.15))}
+.drop h2{margin:8px 0 0;font-size:clamp(24px,7vw,29px);font-weight:650;letter-spacing:-.02em}
+.drop p{margin:8px 0 22px;font-size:clamp(15px,4.2vw,17px);color:var(--muted)}
+
+/* ---------- Buttons ---------- */
+.btn{
+  appearance:none;-webkit-appearance:none;cursor:pointer;color:#fff;font-family:var(--font);
+  display:inline-flex;align-items:center;justify-content:center;gap:12px;
+  border-radius:999px;position:relative;overflow:hidden;
+  background:linear-gradient(100deg,rgba(235,10,30,.96) 0%,rgba(165,0,18,.8) 52%,rgba(255,255,255,.2) 100%);
+  border:1px solid rgba(255,255,255,.24);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,.42),
+    inset 0 -10px 22px rgba(0,0,0,.35),
+    0 14px 32px -6px rgba(255,20,40,.55);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  transition:transform .15s,filter .2s,box-shadow .2s;
+}
+.btn::after{
+  content:"";position:absolute;left:7%;right:7%;top:3px;height:46%;border-radius:999px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0));
+}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn:focus-visible{outline:3px solid rgba(255,255,255,.7);outline-offset:3px}
+.btn:disabled{cursor:not-allowed;filter:saturate(.55) brightness(.8)}
+.btn svg{width:30px;height:30px;flex:none}
+.btn-choose{height:60px;min-width:72%;padding:0 30px;font-size:clamp(18px,5.2vw,21px);font-weight:600}
+.btn-main{width:100%;height:74px;margin-top:20px;font-size:clamp(21px,6.2vw,25px);font-weight:600;letter-spacing:-.01em}
+.btn-main svg{width:34px;height:34px}
+
+/* ---------- File row ---------- */
+.file-row{
+  margin-top:20px;display:flex;align-items:center;gap:12px;text-align:left;padding:10px 12px;border-radius:24px;
+  background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12);cursor:default;
+}
+.file-row[hidden]{display:none}
+.file-row img{width:54px;height:54px;border-radius:15px;object-fit:cover;flex:none;background:#111;border:1px solid rgba(255,255,255,.18)}
+.file-info{min-width:0;flex:1}
+.file-name{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file-meta{margin-top:3px;font-size:13px;color:var(--muted)}
+.x-btn{
+  flex:none;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);
+  color:#fff;font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center;font-family:var(--font);
+}
+.x-btn:active{transform:scale(.92)}
+
+/* ---------- Options ---------- */
+.options{width:100%;margin-top:16px;display:grid;grid-template-columns:.86fr 1.14fr;gap:12px}
+.box{border-radius:34px;padding:15px 13px 16px;min-width:0}
+.box-head{display:flex;align-items:center;gap:9px;margin:0 0 12px 4px;font-size:clamp(15px,4.4vw,18px);font-weight:600}
+.box-head svg{width:30px;height:30px;flex:none;opacity:.95}
+.box-head small{font-weight:500;color:var(--muted);font-size:.78em}
+.field{
+  width:100%;height:54px;min-width:0;border-radius:999px;border:1px solid rgba(255,255,255,.18);
+  background:rgba(255,255,255,.07);color:#fff;font:500 19px var(--font);text-align:center;outline:none;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -8px 16px rgba(255,0,20,.07);
+  transition:border-color .2s,box-shadow .2s,background .2s;-moz-appearance:textfield;appearance:textfield;
+  padding:0 8px;
+}
+.field::-webkit-outer-spin-button,.field::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.field::placeholder{color:rgba(255,255,255,.38)}
+.field:focus{border-color:rgba(255,90,100,.85);background:rgba(255,255,255,.1);box-shadow:0 0 0 3px rgba(255,31,45,.28),inset 0 1px 0 rgba(255,255,255,.2)}
+.wh{display:flex;align-items:center;gap:5px}
+.wh .field{height:50px;font-size:16px;padding:0 2px}
+.wh .times{color:var(--muted);font-size:15px;flex:none}
+.hint{margin:9px 4px 0;font-size:11.5px;line-height:1.35;color:rgba(255,255,255,.45);text-align:center}
+
+/* ---------- Status ---------- */
+.status{
+  min-height:26px;margin-top:18px;max-width:100%;text-align:center;font-size:15.5px;line-height:1.4;color:var(--muted);
+  display:flex;align-items:center;justify-content:center;gap:9px;word-break:break-word;
+}
+.status.success{color:var(--ok)}
+.status.error{color:var(--err)}
+.status.loading{color:#fff}
+.status .ico{flex:none;font-weight:700}
+.spin{
+  width:18px;height:18px;border-radius:50%;flex:none;border:2.5px solid rgba(255,255,255,.3);border-top-color:#fff;
+  animation:spin .8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- Entrance ---------- */
+.rise{opacity:0;transform:translateY(18px);animation:rise .7s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes rise{to{opacity:1;transform:none}}
+.d1{animation-delay:.05s}.d2{animation-delay:.12s}.d3{animation-delay:.2s}.d4{animation-delay:.28s}.d5{animation-delay:.36s}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion:reduce){
+  .blob,.orb,.hero-icon{animation:none!important}
+  .rise{animation:none!important;opacity:1;transform:none}
+  .spin{animation-duration:2s}
+  *{scroll-behavior:auto!important;transition-duration:.01ms!important}
+}
+@media (max-width:360px){
+  .options{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- Animated background -->
+<div class="bg" aria-hidden="true">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+  <div class="blob b4"></div>
+  <div class="orb o1"></div>
+  <div class="orb o2"></div>
+  <canvas id="fx"></canvas>
+  <div class="vignette"></div>
+</div>
+
+<!-- Hidden file input (kept outside the card so clicks do not loop) -->
+<input type="file" id="fileInput" accept="image/jpeg,image/png,.jpg,.jpeg,.png" hidden>
+
+<main class="app">
+
+  <!-- 1. Icon -->
+  <div class="hero-icon glass rise d1" aria-hidden="true">
+    <svg viewBox="0 0 100 100" fill="none">
+      <defs>
+        <linearGradient id="sil" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#ffffff"/>
+          <stop offset="1" stop-color="#b9b9c4"/>
+        </linearGradient>
+      </defs>
+      <rect x="13" y="15" width="60" height="52" rx="10" stroke="url(#sil)" stroke-width="5.5"/>
+      <path d="M18 62 L36 40 L47 53 L55 45 L68 62 Z" fill="url(#sil)"/>
+      <circle cx="58" cy="30" r="5" fill="url(#sil)"/>
+      <g transform="translate(51.6 47.6) scale(1.7)">
+        <path data-gear fill="#fff" fill-rule="evenodd" stroke="#4a050c" stroke-width="1.1" paint-order="stroke"/>
+      </g>
+    </svg>
+  </div>
+
+  <!-- 2. Title -->
+  <h1 class="title rise d2">
+    <span>Image DPI &amp;</span>
+    <span><span class="red" style="display:inline">Resolution</span> Change</span>
+  </h1>
+  <p class="subtitle rise d2">Upload your image and get it ready!</p>
+
+  <!-- 3. Upload card -->
+  <section class="drop glass rise d3" id="dropCard" aria-label="Upload image">
+    <svg class="cloud" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="cl" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#ffffff"/>
+          <stop offset="1" stop-color="#9c9ca6"/>
+        </linearGradient>
+      </defs>
+      <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3" stroke="url(#cl)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M12 12v9M16 16l-4-4-4 4" stroke="url(#cl)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <h2>Upload Your Image</h2>
+    <p>Drag &amp; Drop or Tap to Select</p>
+    <button type="button" class="btn btn-choose" id="chooseBtn">
+      <svg viewBox="0 0 24 24" fill="rgba(255,255,255,.94)" aria-hidden="true">
+        <path d="M3 7a2 2 0 0 1 2-2h4.2l2 2.2H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+      </svg>
+      Choose File
+    </button>
+
+    <div class="file-row" id="fileRow" hidden>
+      <img id="thumb" alt="Selected image preview">
+      <div class="file-info">
+        <div class="file-name" id="fileName"></div>
+        <div class="file-meta" id="fileMeta"></div>
+      </div>
+      <button type="button" class="x-btn" id="clearBtn" aria-label="Remove image">&times;</button>
+    </div>
+  </section>
+
+  <!-- 4. DPI + Resolution -->
+  <section class="options rise d4">
+    <div class="box glass">
+      <div class="box-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2.5" y="3.5" width="19" height="13" rx="2.5"/>
+          <path d="M6 13l3.6-4 2.6 2.8 2-2.2L18 13"/>
+          <circle cx="15.6" cy="7.4" r="1" fill="#fff" stroke="none"/>
+          <path d="M9 20.5h6M12 16.5v4"/>
+        </svg>
+        <span>DPI</span>
+      </div>
+      <input class="field" id="dpi" type="number" inputmode="numeric" min="1" max="65535" step="1" value="300" aria-label="DPI (1 to 65535)">
+      <div class="hint">1 – 65535</div>
+    </div>
+
+    <div class="box glass">
+      <div class="box-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/>
+          <path d="M10 14l4-4M11.5 10H14v2.5"/>
+        </svg>
+        <span>Resolution <small>px</small></span>
+      </div>
+      <div class="wh">
+        <input class="field" id="width" type="number" inputmode="numeric" min="1" max="10000" step="1" placeholder="Width" aria-label="Width in pixels">
+        <span class="times" aria-hidden="true">&times;</span>
+        <input class="field" id="height" type="number" inputmode="numeric" min="1" max="10000" step="1" placeholder="Height" aria-label="Height in pixels">
+      </div>
+      <div class="hint">Empty = original size</div>
+    </div>
+  </section>
+
+  <!-- 5. Download + status -->
+  <div class="rise d5" style="width:100%">
+    <button type="button" class="btn btn-main" id="downloadBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3v12M7 10.5l5 5 5-5M4 17v1.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V17"/>
+      </svg>
+      <span id="goLabel">Download</span>
+    </button>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+  </div>
+
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ================== Config ================== */
+  const API_BASE = 'https://imgtune-api.gourabroykarjee.workers.dev/';
+  const MAX_BYTES = 15 * 1024 * 1024;
+  const ALLOWED = ['image/jpeg', 'image/png'];
+  const $ = (s) => document.querySelector(s);
+
+  const el = {
+    card: $('#dropCard'), file: $('#fileInput'), choose: $('#chooseBtn'),
+    row: $('#fileRow'), thumb: $('#thumb'), name: $('#fileName'), meta: $('#fileMeta'), clear: $('#clearBtn'),
+    dpi: $('#dpi'), w: $('#width'), h: $('#height'),
+    go: $('#downloadBtn'), goLabel: $('#goLabel'), status: $('#status')
+  };
+  const state = { file: null, nw: 0, nh: 0, thumbUrl: null, busy: false };
+
+  class ApiError extends Error {
+    constructor(message, code, status) { super(message); this.code = code; this.status = status; }
+  }
+
+  /* ================== Gear icon ================== */
+  function gearPath(cx, cy, ro, ri, rh, n) {
+    const step = (Math.PI * 2) / n;
+    const shape = [[ri, -0.27], [ro, -0.16], [ro, 0.16], [ri, 0.27]];
+    let d = '';
+    for (let i = 0; i < n; i++) {
+      const a = i * step - Math.PI / 2;
+      shape.forEach(([r, k], j) => {
+        const ang = a + k * step;
+        d += (i === 0 && j === 0 ? 'M' : 'L') + (cx + r * Math.cos(ang)).toFixed(2) + ' ' + (cy + r * Math.sin(ang)).toFixed(2) + ' ';
+      });
+    }
+    d += 'Z ';
+    d += 'M' + (cx + rh) + ' ' + cy + 'A' + rh + ' ' + rh + ' 0 1 0 ' + (cx - rh) + ' ' + cy +
+         'A' + rh + ' ' + rh + ' 0 1 0 ' + (cx + rh) + ' ' + cy + 'Z';
+    return d;
+  }
+  document.querySelectorAll('[data-gear]').forEach((p) => p.setAttribute('d', gearPath(12, 12, 10.5, 7.6, 3, 8)));
+
+  /* ================== Status ================== */
+  function setStatus(kind, msg) {
+    el.status.className = 'status' + (kind ? ' ' + kind : '');
+    el.status.textContent = '';
+    if (!msg) return;
+    if (kind === 'loading') {
+      const s = document.createElement('span'); s.className = 'spin'; s.setAttribute('aria-hidden', 'true');
+      el.status.appendChild(s);
+    } else if (kind === 'success' || kind === 'error') {
+      const i = document.createElement('span'); i.className = 'ico'; i.setAttribute('aria-hidden', 'true');
+      i.textContent = kind === 'success' ? '\u2713' : '\u26A0';
+      el.status.appendChild(i);
+    }
+    const t = document.createElement('span'); t.textContent = msg;
+    el.status.appendChild(t);
+  }
+
+  function setBusy(b) {
+    state.busy = b;
+    el.go.disabled = b;
+    el.goLabel.textContent = b ? 'Processing\u2026' : 'Download';
+    el.go.setAttribute('aria-busy', String(b));
+  }
+
+  /* ================== Helpers ================== */
+  function fmtSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / 1048576).toFixed(2) + ' MB';
+  }
+
+  function loadImage(blob) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => { resolve(img); setTimeout(() => URL.revokeObjectURL(url), 30000); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read this image.')); };
+      img.src = url;
+    });
+  }
+
+  function cleanBaseName(name) {
+    const base = String(name || 'image').replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N} _.-]+/gu, '_').trim();
+    return base || 'image';
+  }
+
+  function saveBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; a.style.display = 'none';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 15000);
+  }
+
+  function readDim(input, label) {
+    const raw = input.value.trim();
+    if (raw === '') return null;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < 1 || n > 10000) {
+      input.focus();
+      throw new Error(label + ' must be a whole number between 1 and 10000.');
+    }
+    return n;
+  }
+
+  function readDpi() {
+    const raw = el.dpi.value.trim();
+    const n = Number(raw);
+    if (raw === '' || !Number.isInteger(n) || n < 1 || n > 65535) {
+      el.dpi.focus();
+      throw new Error('DPI must be a whole number between 1 and 65535.');
+    }
+    return n;
+  }
+
+  function updatePlaceholders() {
+    const { nw, nh } = state;
+    if (!nw || !nh) { el.w.placeholder = 'Width'; el.h.placeholder = 'Height'; return; }
+    const w = Number(el.w.value) || 0, h = Number(el.h.value) || 0;
+    el.w.placeholder = (h && !w) ? String(Math.max(1, Math.round(h * nw / nh))) : String(nw);
+    el.h.placeholder = (w && !h) ? String(Math.max(1, Math.round(w * nh / nw))) : String(nh);
+  }
+
+  /* ================== File selection ================== */
+  function clearFile() {
+    if (state.thumbUrl) URL.revokeObjectURL(state.thumbUrl);
+    state.file = null; state.nw = 0; state.nh = 0; state.thumbUrl = null;
+    el.row.hidden = true; el.thumb.removeAttribute('src');
+    el.file.value = '';
+    updatePlaceholders();
+  }
+
+  async function handleFile(file) {
+    if (!file) return;
+    const typeOk = ALLOWED.includes(file.type);
+    const extOk = /\.(jpe?g|png)$/i.test(file.name);
+    if (!(typeOk || (!file.type && extOk))) {
+      setStatus('error', 'Only JPG and PNG images are supported.');
+      return;
+    }
+    if (file.size > MAX_BYTES) {
+      setStatus('error', 'This file is ' + fmtSize(file.size) + '. The maximum size is 15 MB.');
+      return;
+    }
+    try {
+      const img = await loadImage(file);
+      if (state.thumbUrl) URL.revokeObjectURL(state.thumbUrl);
+      state.file = file;
+      state.nw = img.naturalWidth; state.nh = img.naturalHeight;
+      state.thumbUrl = URL.createObjectURL(file);
+      el.thumb.src = state.thumbUrl;
+      el.name.textContent = file.name;
+      el.meta.textContent = state.nw + ' \u00D7 ' + state.nh + ' px \u00B7 ' + fmtSize(file.size);
+      el.row.hidden = false;
+      updatePlaceholders();
+      setStatus('', '');
+    } catch (e) {
+      setStatus('error', e.message || 'Could not read this image.');
+    }
+  }
+
+  el.card.addEventListener('click', (e) => {
+    if (e.target.closest('.file-row')) return;
+    el.file.click();
+  });
+  el.file.addEventListener('change', () => {
+    const f = el.file.files && el.file.files[0];
+    handleFile(f).finally(() => { el.file.value = ''; });
+  });
+  el.clear.addEventListener('click', (e) => { e.stopPropagation(); clearFile(); setStatus('', ''); });
+
+  ['dragenter', 'dragover'].forEach((ev) => el.card.addEventListener(ev, (e) => {
+    e.preventDefault(); el.card.classList.add('drag');
+  }));
+  ['dragleave', 'dragend'].forEach((ev) => el.card.addEventListener(ev, () => el.card.classList.remove('drag')));
+  el.card.addEventListener('drop', (e) => {
+    e.preventDefault(); el.card.classList.remove('drag');
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    handleFile(f);
+  });
+  ['dragover', 'drop'].forEach((ev) => window.addEventListener(ev, (e) => e.preventDefault()));
+
+  /* Numeric inputs: block non-integer characters */
+  [el.dpi, el.w, el.h].forEach((inp) => {
+    inp.addEventListener('keydown', (e) => { if (['e', 'E', '+', '-', '.', ','].includes(e.key)) e.preventDefault(); });
+  });
+  el.w.addEventListener('input', updatePlaceholders);
+  el.h.addEventListener('input', updatePlaceholders);
+
+  /* ================== API ================== */
+  async function post(file, dpi, w, h) {
+    const fd = new FormData();               // Content-Type is set automatically by the browser
+    fd.append('image', file, file.name);
+    fd.append('dpi', String(dpi));
+    if (w) fd.append('width', String(w));
+    if (h) fd.append('height', String(h));
+
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 90000);
+    try {
+      return await fetch(API_BASE.replace(/\/+$/, '') + '/v1/process', { method: 'POST', body: fd, signal: ctrl.signal });
+    } catch (err) {
+      if (err && err.name === 'AbortError') throw new ApiError('The request took too long. Please try again.', 'timeout');
+      throw new ApiError('Network error. Please check your connection and try again.', 'network');
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function readError(res) {
+    try {
+      const j = await res.json();
+      const e = (j && j.error) || {};
+      return { code: e.code || '', message: e.message || ('Request failed (' + res.status + ').') };
+    } catch (_) {
+      return { code: '', message: 'Request failed (' + res.status + ').' };
+    }
+  }
+
+  async function canvasResize(file, w, h) {
+    const img = await loadImage(file);
+    const nw = img.naturalWidth, nh = img.naturalHeight;
+    let tw = w, th = h;
+    if (tw && !th) th = Math.max(1, Math.round(tw * nh / nw));
+    else if (th && !tw) tw = Math.max(1, Math.round(th * nw / nh));
+    else if (!tw && !th) { tw = nw; th = nh; }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = tw; canvas.height = th;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Your browser could not resize this image.');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, tw, th);
+
+    const type = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, 0.95));
+    if (!blob) throw new Error('Your browser could not resize to that size. Try smaller dimensions.');
+    return new File([blob], file.name, { type });
+  }
+
+  async function run() {
+    if (state.busy) return;
+
+    let dpi, w, h;
+    try {
+      if (!state.file) throw new Error('Please choose a JPG or PNG image first.');
+      dpi = readDpi();
+      w = readDim(el.w, 'Width');
+      h = readDim(el.h, 'Height');
+    } catch (e) {
+      setStatus('error', e.message);
+      return;
+    }
+
+    setBusy(true);
+    setStatus('loading', 'Processing your image\u2026');
+
+    try {
+      let source = state.file;
+      let res = await post(source, dpi, w, h);
+
+      if (!res.ok) {
+        const err = await readError(res);
+        if (res.status === 501 && err.code === 'resize_not_configured') {
+          // Server cannot resize: resize in the browser, then only set DPI on the server.
+          setStatus('loading', 'Resizing in your browser\u2026');
+          source = await canvasResize(state.file, w, h);
+          setStatus('loading', 'Applying DPI\u2026');
+          res = await post(source, dpi);
+          if (!res.ok) {
+            const err2 = await readError(res);
+            throw new ApiError(err2.message, err2.code, res.status);
+          }
+        } else {
+          throw new ApiError(err.message, err.code, res.status);
+        }
+      }
+
+      const ctype = (res.headers.get('Content-Type') || '').toLowerCase();
+      if (ctype.includes('application/json')) {
+        const err = await readError(res);
+        throw new ApiError(err.message, err.code, res.status);
+      }
+
+      const blob = await res.blob();
+
+      let outW = parseInt(res.headers.get('X-Image-Width'), 10);
+      let outH = parseInt(res.headers.get('X-Image-Height'), 10);
+      let outDpi = parseInt(res.headers.get('X-Image-Dpi'), 10);
+      if (!outDpi) outDpi = dpi;
+      if (!outW || !outH) {                       // headers not exposed -> read size from the file itself
+        try {
+          const im = await loadImage(blob);
+          outW = im.naturalWidth; outH = im.naturalHeight;
+        } catch (_) {
+          outW = w || state.nw; outH = h || state.nh;
+        }
+      }
+
+      const fmt = (res.headers.get('X-Image-Format') || blob.type || source.type || '').toLowerCase();
+      const ext = fmt.includes('png') ? 'png' : 'jpg';
+      const filename = cleanBaseName(state.file.name) + '_' + outW + 'x' + outH + '_' + outDpi + 'dpi.' + ext;
+
+      saveBlob(blob, filename);
+      setStatus('success', 'Download done! (' + outW + 'x' + outH + ', ' + outDpi + ' DPI)');
+    } catch (e) {
+      setStatus('error', (e && e.message) ? e.message : 'Something went wrong. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  el.go.addEventListener('click', run);
+
+  /* ================== Particles ================== */
+  const cv = $('#fx');
+  const ctx = cv.getContext('2d');
+  const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let W = 0, H = 0, DPR = 1, parts = [], raf = 0, last = 0;
+
+  const sprite = document.createElement('canvas');
+  sprite.width = sprite.height = 64;
+  (() => {
+    const g = sprite.getContext('2d');
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,190,190,1)');
+    gr.addColorStop(0.18, 'rgba(255,60,70,.95)');
+    gr.addColorStop(0.5, 'rgba(255,20,35,.28)');
+    gr.addColorStop(1, 'rgba(255,0,20,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  })();
+
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function makeParticle(fresh) {
+    return {
+      x: rnd(0, W), y: fresh ? rnd(0, H) : H + 20,
+      s: rnd(7, 26), vy: rnd(0.12, 0.5), vx: rnd(-0.12, 0.12),
+      a: rnd(0.35, 0.95), tw: rnd(0.0006, 0.002), ph: rnd(0, Math.PI * 2), sw: rnd(0.0004, 0.0012), sa: rnd(4, 16)
+    };
+  }
+  function resizeFx() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const n = Math.round(Math.min(70, Math.max(26, (W * H) / 16000)));
+    parts = Array.from({ length: n }, () => makeParticle(true));
+    if (mq.matches) draw(0);
+  }
+  function draw(t) {
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    for (const p of parts) {
+      const x = p.x + Math.sin(t * p.sw + p.ph) * p.sa;
+      const alpha = p.a * (0.55 + 0.45 * Math.sin(t * p.tw * 4 + p.ph));
+      ctx.globalAlpha = Math.max(0, alpha);
+      ctx.drawImage(sprite, x - p.s / 2, p.y - p.s / 2, p.s, p.s);
+    }
+    ctx.globalAlpha = 1;
+  }
+  function frame(t) {
+    const dt = Math.min(50, t - (last || t)); last = t;
+    const k = dt / 16.67;
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i];
+      p.y -= p.vy * k; p.x += p.vx * k;
+      if (p.y < -30 || p.x < -40 || p.x > W + 40) parts[i] = makeParticle(false);
+    }
+    draw(t);
+    raf = requestAnimationFrame(frame);
+  }
+  function startFx() {
+    cancelAnimationFrame(raf); raf = 0; last = 0;
+    if (mq.matches) { draw(0); return; }
+    raf = requestAnimationFrame(frame);
+  }
+
+  let rt;
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { resizeFx(); startFx(); }, 120); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf) startFx();
+  });
+  if (mq.addEventListener) mq.addEventListener('change', startFx); else if (mq.addListener) mq.addListener(startFx);
+
+  resizeFx();
+  startFx();
+})();
+</script>
+</body>
+</html>
