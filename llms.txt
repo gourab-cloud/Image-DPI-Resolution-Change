@@ -1,0 +1,14 @@
+# Image DPI & Resolution Change
+
+> A free online tool to change the DPI and resolution (width and height in pixels) of JPG and PNG images. Upload an image, set the DPI and an optional size, then download the processed image. It runs in the browser and works on mobile.
+
+## Tool
+
+- [Image DPI & Resolution Change](https://gourab-cloud.github.io/Image-DPI-Resolution-Change/): The main page. Upload a JPG or PNG, choose the DPI and optional width and height, and download the result.
+
+## Details
+
+- Supported formats: JPG and PNG, up to 15 MB per image.
+- DPI: any whole number from 1 to 65535 (default 300).
+- Resolution: optional width and height in pixels, from 1 to 10000. If left empty, the original size is kept. If only one side is given, the other follows the aspect ratio. If both are given, the image is resized to exactly that size.
+- Output file name format: name_WIDTHxHEIGHT_DPIdpi.jpg or .png.
